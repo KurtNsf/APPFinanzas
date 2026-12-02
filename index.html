@@ -75,7 +75,26 @@
     @media(max-width:760px){.sync-indicator{display:none}.bottom-nav{padding-bottom:calc(9px + env(safe-area-inset-bottom))}.app{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
     @media(max-width:420px){.header-actions .auth-btn{max-width:92px}.header-actions .icon-btn{padding:9px}.header-actions .primary{font-size:11px;padding:9px}.nav-btn{padding:5px 8px}.nav-btn span{font-size:18px}.nav-btn{font-size:9px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-  </style>
+  
+    /* Finanzas 2.4: presupuestos expandibles y tooltip del flujo */
+    .flow-tooltip{display:none;position:absolute;z-index:5;min-width:178px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--shadow);font-size:11px;line-height:1.55;pointer-events:none}
+    .flow-tooltip.show{display:grid;gap:3px}.flow-tooltip b{font-size:12px;margin-bottom:2px}
+    .flow-tooltip span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+    .flow-dot{display:inline-block;width:7px;height:7px;border-radius:50%}.income-dot{background:#20ad83}.expense-dot{background:#e16a79}
+    .budget-card{transition:border-color .18s,background .18s}
+    .budget-card.budget-ok{border-color:color-mix(in srgb,var(--green) 42%,var(--line))}
+    .budget-card.budget-over{border-color:color-mix(in srgb,var(--red) 55%,var(--line));background:color-mix(in srgb,var(--red) 5%,var(--surface))}
+    .budget-heading{align-items:center}
+    .budget-toggle{display:flex;align-items:center;gap:9px;min-width:0;flex:1;padding:0;border:0;background:transparent;color:var(--text);font:inherit;font-weight:700;text-align:left}
+    .budget-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--green)}
+    .budget-over .budget-status-dot{background:var(--red)}
+    .budget-chevron{margin-left:auto;color:var(--muted);font-size:18px}
+    .budget-ok-text{color:var(--green)}.budget-over-text{color:var(--red)}
+    .budget-details{margin-top:13px;padding-top:9px;border-top:1px solid var(--line)}
+    .budget-tx-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+    .budget-tx-row:last-child{border-bottom:0}.budget-tx-row>div{min-width:0}.budget-tx-row .sub{font-size:11px}
+    .budget-details[hidden]{display:none}
+</style>
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Saltar al contenido</a>
@@ -115,7 +134,7 @@
     </section>
 
     <section class="page" id="page-budgets">
-      <div class="page-title"><h2>Presupuestos</h2><p>Ponle un límite a tus gastos mensuales.</p></div>
+      <div class="page-title"><h2>Presupuestos</h2><p>Ponle un límite a tus gastos mensuales. Toca una categoría para ver sus movimientos del mes.</p></div>
       <div class="toolbar"><button class="primary" id="addBudget">+ Crear presupuesto</button></div>
       <div class="grid" id="budgetList"></div>
     </section>

@@ -1,0 +1,74 @@
+FINANZAS 2.4.0 — TARJETAS, PRESUPUESTOS Y FLUJO DE DINERO
+========================================================
+
+Esta versión parte de los archivos de APPFinanzas 2.3.0 entregados por el usuario.
+Conserva autenticación Supabase, aislamiento multiusuario, sincronización,
+respaldos e historial.
+
+CAMBIOS
+
+1. TARJETAS DE CRÉDITO
+- Las compras registradas como egresos desde una cuenta de tipo "Tarjeta de crédito"
+  no se suman a los egresos mensuales del flujo de caja.
+- Los abonos se registran como una transferencia desde una cuenta no crediticia
+  hacia la cuenta de tarjeta de crédito.
+- Esas transferencias de pago sí se cuentan como egresos mensuales.
+- La compra original no se cuenta otra vez cuando se abona la tarjeta.
+- El gráfico de categorías muestra estos pagos como "Abono a tarjeta".
+- Al elegir una tarjeta de crédito como destino de una transferencia aparece
+  una explicación en el formulario.
+- Los presupuestos por categoría siguen midiendo el consumo/compras, incluidas
+  las compras hechas con tarjeta, para que Alimentación, Compras, etc. reflejen
+  lo que realmente se consumió.
+
+IMPORTANTE:
+Para que el abono se reconozca como pago de tarjeta, regístralo como
+"Transferencia entre mis cuentas", seleccionando como origen tu cuenta bancaria
+o efectivo y como destino la cuenta de tipo "Tarjeta de crédito".
+No registres el abono como un egreso normal adicional: eso duplicaría el pago.
+
+2. PRESUPUESTOS DESPLEGABLES
+- Cada presupuesto se puede expandir al tocar su nombre.
+- Muestra los movimientos del mes que pertenecen a esa categoría, con fecha,
+  descripción, cuenta e importe.
+- Verde cuando el gasto está dentro del límite.
+- Rojo cuando supera el límite.
+- Muestra cuánto queda disponible o cuánto se excedió.
+
+3. FLUJO DE DINERO
+- Al pasar el cursor por las barras aparece un tooltip con mes, ingresos y egresos.
+- En dispositivos táctiles también se puede tocar la barra para ver el detalle.
+
+4. SINCRONIZACIÓN Y DATOS
+- No requiere SQL nuevo.
+- No agrega ni elimina tablas.
+- No modifica políticas RLS ni funciones RPC.
+- No cambia el formato de los registros existentes.
+
+INSTALACIÓN
+1. Conserva un respaldo JSON por precaución.
+2. Descomprime el ZIP.
+3. Sube el contenido de la carpeta "finanzas" directamente a la raíz del
+   repositorio APPFinanzas, reemplazando index.html, app.js, sw.js y los demás
+   archivos estáticos.
+4. Espera a que GitHub Pages publique.
+5. En escritorio usa Ctrl+Shift+R.
+6. En móvil cierra completamente la PWA y vuelve a abrirla.
+
+PRUEBAS RECOMENDADAS
+- Registra una compra de $100.000 usando una cuenta de tarjeta de crédito:
+  debe aumentar la deuda de la tarjeta y no incrementar los egresos mensuales.
+- Registra un abono de $100.000 como transferencia desde una cuenta bancaria
+  hacia esa tarjeta: debe reducir la deuda y sumar $100.000 a egresos mensuales.
+- Verifica que no se duplique el gasto en el flujo mensual.
+- Abre un presupuesto y revisa los movimientos de su categoría.
+- Comprueba verde dentro del límite y rojo al excederlo.
+- Pasa el cursor por barras del flujo de dinero y revisa el tooltip.
+- En celular toca una barra para ver los valores.
+- Comprueba que los datos siguen sincronizándose y que las cuentas de distintos
+  usuarios permanecen aisladas.
+
+NOTA FINANCIERA
+La métrica de egresos mensuales de esta versión representa salida de dinero
+desde cuentas no crediticias, incluyendo los pagos a tarjetas. Los presupuestos
+por categoría representan consumo/compras, independientemente del medio de pago.
