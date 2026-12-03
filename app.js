@@ -1,6 +1,9 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const money = n => new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0);
+const formatThousands = value => { const digits=String(value??'').replace(/\D/g,''); return digits?new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}).format(Number(digits)):''; };
+const parseThousands = value => Number(String(value??'').replace(/\D/g,''))||0;
+function attachThousandsInput(input){if(!input)return;input.value=formatThousands(input.value);input.addEventListener('input',()=>{const before=input.value.slice(0,input.selectionStart??input.value.length);const digitCount=before.replace(/\D/g,'').length;const formatted=formatThousands(input.value);input.value=formatted;let pos=0,count=0;while(pos<formatted.length&&count<digitCount){if(/\d/.test(formatted[pos]))count++;pos++;}input.setSelectionRange(pos,pos);});}
 const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const monthKey = d => (d||today()).slice(0,7);
 const uid = () => Math.random().toString(36).slice(2,10);
@@ -160,7 +163,7 @@ function txForm(t={}){
  let editing=!!t.id;
  openModal(editing?'Editar movimiento':'Registrar movimiento',`<div class="form-grid">
  ${selectField('Tipo de movimiento','type',[['expense','Egreso'],['income','Ingreso'],['transfer','Transferencia entre mis cuentas']])}
- ${field('Valor (COP)','amount','number',t.amount||'','min="1" step="1"')}
+ <div class="field"><label for="txAmount">Valor (COP)</label><input id="txAmount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 150.000" value="${formatThousands(t.amount||'')}" required aria-describedby="txAmountHint"><small id="txAmountHint" class="muted">Se separan automáticamente los miles con puntos.</small></div>
  ${field('Motivo / descripción','description','text',t.description||'','placeholder="Ej. Mercado, salario, traslado…"')}
  <div id="categoryField">${categorySelect('Categoría','category')}</div>
  <div id="sourceField">${selectField('Cuenta de origen','account',data.accounts.map(a=>[a.id,a.name+' · '+a.type]))}</div>
@@ -168,13 +171,14 @@ function txForm(t={}){
  ${field('Fecha','date','date',t.date||today())}
  <div class="field"><label for="txNote">Nota (opcional)</label><input id="txNote" name="note" type="text" value="${String(t.note||'').replace(/&/g,'&amp;').replace(/\"/g,'&quot;').replace(/</g,'&lt;')}" placeholder="Puedes dejar este campo vacío"></div>
  </div><div class="actions"><button type="button" class="ghost" id="cancelForm">Cancelar</button><button class="primary">Guardar movimiento</button></div>`,fd=>{
-  const v={id:t.id||uid(),type:fd.get('type'),amount:Number(fd.get('amount')),description:fd.get('description'),category:fd.get('category')||'Transferencia',account:fd.get('account'),toAccount:fd.get('type')==='transfer'?fd.get('toAccount'):'',date:fd.get('date'),note:(fd.get('note')||'').trim()};
+  const v={id:t.id||uid(),type:fd.get('type'),amount:parseThousands(fd.get('amount')),description:fd.get('description'),category:fd.get('category')||'Transferencia',account:fd.get('account'),toAccount:fd.get('type')==='transfer'?fd.get('toAccount'):'',date:fd.get('date'),note:(fd.get('note')||'').trim()};
   if(v.type==='transfer'&&(!v.account||!v.toAccount||v.account===v.toAccount)){toast('Selecciona dos cuentas diferentes');return}
   if(editing){const old=data.transactions.find(x=>x.id===t.id);if(old)adjustBalance(old,-1);Object.assign(old,v);adjustBalance(v,1)}
   else{data.transactions.unshift(v);adjustBalance(v,1)}
   save();toast(v.type==='transfer'?'Transferencia registrada':'Movimiento guardado')
  });
  const form=$('#modalForm');
+ attachThousandsInput(form.querySelector('[name=amount]'));
  attachCategoryCreator(form);
  form.querySelector('[name=type]').value=t.type||'expense';
  form.querySelector('[name=category]').value=t.category||'Alimentación';
@@ -329,11 +333,11 @@ function editAccount(id){let a=data.accounts.find(x=>x.id===id);if(a)accountForm
 function deleteAccount(id){let a=data.accounts.find(x=>x.id===id);if(!a)return;let used=data.transactions.some(t=>t.account===id||t.toAccount===id)||data.subscriptions.some(s=>s.account===id);if(used){toast('No puedes eliminar una cuenta vinculada a movimientos o suscripciones. Puedes editar su nombre.');return}if(!confirm(`¿Eliminar la cuenta "${a.name}"?`))return;data.accounts=data.accounts.filter(x=>x.id!==id);save();toast('Cuenta eliminada')}
 $('#addAccount').onclick=()=>accountForm();
 $('#manageCategories').onclick=manageCategories;
-function debtForm(item={}){let editing=!!item.id;openModal(editing?'Editar deuda o préstamo':'Registrar deuda o préstamo',`<div class="form-grid">${field('Concepto / persona','name','text',item.name||'')}${selectField('Tipo','kind',[['owe','Yo debo'],['owed','Me deben']])}${field('Valor pendiente (COP)','amount','number',item.amount??'','min="1"')}</div><div class="actions"><button type="button" class="ghost" id="cancelDebt">Cancelar</button><button class="primary">${editing?'Guardar cambios':'Guardar'}</button></div>`,fd=>{let v={name:fd.get('name').trim(),kind:fd.get('kind'),amount:Number(fd.get('amount'))};if(editing)Object.assign(data.debts.find(x=>x.id===item.id),v);else data.debts.push({id:uid(),...v});save();toast(editing?'Deuda actualizada':'Deuda registrada')});$('#modalForm [name=kind]').value=item.kind||'owe';$('#cancelDebt').onclick=closeModal}
+function debtForm(item={}){let editing=!!item.id;openModal(editing?'Editar deuda o préstamo':'Registrar deuda o préstamo',`<div class="form-grid">${field('Concepto / persona','name','text',item.name||'')}${selectField('Tipo','kind',[['owe','Yo debo'],['owed','Me deben']])}${field('Valor pendiente (COP)','amount','number',item.amount??'','min="1"')}</div><div class="actions"><button type="button" class="ghost" id="cancelDebt">Cancelar</button><button class="primary">${editing?'Guardar cambios':'Guardar'}</button></div>`,fd=>{let v={name:fd.get('name').trim(),kind:fd.get('kind'),amount:parseThousands(fd.get('amount'))};if(editing)Object.assign(data.debts.find(x=>x.id===item.id),v);else data.debts.push({id:uid(),...v});save();toast(editing?'Deuda actualizada':'Deuda registrada')});$('#modalForm [name=kind]').value=item.kind||'owe';$('#cancelDebt').onclick=closeModal}
 function editDebt(id){let d=data.debts.find(x=>x.id===id);if(d)debtForm(d)}
 function deleteDebt(id){let d=data.debts.find(x=>x.id===id);if(!d)return;if(confirm(`¿Eliminar la deuda "${d.name}"?`)){data.debts=data.debts.filter(x=>x.id!==id);save();toast('Deuda eliminada')}}
 $('#addDebt').onclick=()=>debtForm();
-function recurringForm(item={}){let editing=!!item.id;openModal(editing?'Editar gasto recurrente':'Gasto recurrente',`<div class="form-grid">${field('Nombre','name','text',item.name||'')}${field('Valor (COP)','amount','number',item.amount??'','min="1"')}${categorySelect('Categoría','category')}${selectField('Frecuencia','frequency',[['Semanal','Semanal'],['Quincenal','Quincenal'],['Mensual','Mensual'],['Anual','Anual']])}${field('Día del mes (opcional)','dueDay','number',item.dueDay||'','min="1" max="31"')}</div><div class="actions"><button type="button" class="ghost" id="cancelRecurring">Cancelar</button><button class="primary">${editing?'Guardar cambios':'Guardar'}</button></div>`,fd=>{let v={name:fd.get('name').trim(),amount:Number(fd.get('amount')),category:fd.get('category'),frequency:fd.get('frequency'),dueDay:Number(fd.get('dueDay'))||null};if(editing)Object.assign(data.recurring.find(x=>x.id===item.id),v);else data.recurring.push({id:uid(),...v});save();toast(editing?'Gasto recurrente actualizado':'Gasto recurrente añadido')});$('#modalForm [name=category]').value=item.category||'Alimentación';$('#modalForm [name=frequency]').value=item.frequency||'Mensual';attachCategoryCreator($('#modalForm'));$('#cancelRecurring').onclick=closeModal}
+function recurringForm(item={}){let editing=!!item.id;openModal(editing?'Editar gasto recurrente':'Gasto recurrente',`<div class="form-grid">${field('Nombre','name','text',item.name||'')}${field('Valor (COP)','amount','number',item.amount??'','min="1"')}${categorySelect('Categoría','category')}${selectField('Frecuencia','frequency',[['Semanal','Semanal'],['Quincenal','Quincenal'],['Mensual','Mensual'],['Anual','Anual']])}${field('Día del mes (opcional)','dueDay','number',item.dueDay||'','min="1" max="31"')}</div><div class="actions"><button type="button" class="ghost" id="cancelRecurring">Cancelar</button><button class="primary">${editing?'Guardar cambios':'Guardar'}</button></div>`,fd=>{let v={name:fd.get('name').trim(),amount:parseThousands(fd.get('amount')),category:fd.get('category'),frequency:fd.get('frequency'),dueDay:Number(fd.get('dueDay'))||null};if(editing)Object.assign(data.recurring.find(x=>x.id===item.id),v);else data.recurring.push({id:uid(),...v});save();toast(editing?'Gasto recurrente actualizado':'Gasto recurrente añadido')});$('#modalForm [name=category]').value=item.category||'Alimentación';$('#modalForm [name=frequency]').value=item.frequency||'Mensual';attachCategoryCreator($('#modalForm'));$('#cancelRecurring').onclick=closeModal}
 function editRecurring(id){let r=data.recurring.find(x=>x.id===id);if(r)recurringForm(r)}
 function deleteRecurring(id){let r=data.recurring.find(x=>x.id===id);if(!r)return;if(confirm(`¿Eliminar el gasto recurrente "${r.name}"?`)){data.recurring=data.recurring.filter(x=>x.id!==id);save();toast('Gasto recurrente eliminado')}}
 $('#addRecurring').onclick=()=>recurringForm();
@@ -360,7 +364,7 @@ function subscriptionForm(item={}){
     let service=fd.get('service'),brand=servicePresets[service]||servicePresets['Otro servicio'],frequency=fd.get('frequency'),billingDay=Number(fd.get('billingDay'));
     let startMonth=item.startMonth??new Date().getMonth();
     let nextDate=editing&&item.nextDate?item.nextDate:nextChargeDate(billingDay,frequency,today(),startMonth);
-    let v={id:item.id||uid(),service,customName:fd.get('customName'),amount:Number(fd.get('amount')),frequency,billingDay,startMonth,nextDate,account:fd.get('account'),status:fd.get('status'),initial:brand.initial,color:brand.color};
+    let v={id:item.id||uid(),service,customName:fd.get('customName'),amount:parseThousands(fd.get('amount')),frequency,billingDay,startMonth,nextDate,account:fd.get('account'),status:fd.get('status'),initial:brand.initial,color:brand.color};
     if(editing)Object.assign(data.subscriptions.find(x=>x.id===item.id),v);else data.subscriptions.push(v);save();toast('Suscripción guardada')
   });
   $('#modalForm').querySelector('[name=frequency]').value=item.frequency||'Mensual';$('#modalForm').querySelector('[name=status]').value=item.status||'active';if(item.account)$('#modalForm').querySelector('[name=account]').value=item.account;

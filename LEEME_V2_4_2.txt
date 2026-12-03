@@ -1,0 +1,15 @@
+FINANZAS 2.4.2 — FORMATO AUTOMÁTICO DE MILES
+
+Cambio incluido:
+- En el formulario de registrar/editar movimiento, el valor se muestra con puntos de miles mientras escribes.
+- Ejemplo: 150000 -> 150.000; 1050000 -> 1.050.000.
+- El valor se convierte nuevamente a número entero antes de guardarse; no se guardan puntos en Supabase.
+- No requiere SQL ni cambios en la base de datos.
+
+INSTALACIÓN
+1. Descomprime el ZIP.
+2. Sube el contenido de la carpeta finanzas a la raíz del repositorio APPFinanzas, reemplazando archivos.
+3. Haz un único commit.
+4. Espera GitHub Pages y recarga la PWA con Ctrl+Shift+R.
+
+Prueba recomendada: crear un movimiento de prueba por 1.050.000 y confirmar que se muestra 1.050.000 en pantalla y que los cálculos/sincronización conservan el valor 1050000.
