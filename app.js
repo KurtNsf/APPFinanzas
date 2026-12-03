@@ -211,6 +211,67 @@ function renderUpcoming(){
  const el=$('#upcomingList');if(!el)return;const items=upcomingItems();
  el.innerHTML=items.length?items.map(x=>`<div class="list-card"><div><b>${esc(x.name)}</b><div class="sub">${esc(x.kind)} · ${new Date(x.date+'T12:00:00').toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'})} · ${esc(x.account)}</div></div><b class="negative">${money(x.amount)}</b></div>`).join(''):'<div class="empty">No tienes pagos programados para los próximos 7 días. Añade el día de cobro a tus gastos recurrentes o registra tus suscripciones.</div>';
 }
+
+function drawFlow(){
+ const canvas=$('#flowChart');
+ if(!canvas)return;
+ const wrap=canvas.parentElement;
+ if(!wrap)return;
+ wrap.classList.add('flow');
+ let tooltip=wrap.querySelector('.flow-tooltip');
+ if(!tooltip){tooltip=document.createElement('div');tooltip.className='flow-tooltip';tooltip.setAttribute('role','status');wrap.appendChild(tooltip);}
+ const now=new Date(),months=[];
+ for(let i=5;i>=0;i--){
+  const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+  const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  const rows=data.transactions.filter(t=>(t.date||'').slice(0,7)===key);
+  months.push({
+   key,
+   label:d.toLocaleDateString('es-CO',{month:'short'}).replace('.',''),
+   income:rows.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount||0),0),
+   expense:cashExpenseRows(rows).reduce((s,t)=>s+Number(t.amount||0),0)
+  });
+ }
+ const rect=wrap.getBoundingClientRect(),w=Math.max(300,Math.floor(rect.width)),h=Math.max(170,Math.floor(rect.height||210));
+ const dpr=Math.max(1,window.devicePixelRatio||1);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ canvas.style.width='100%';canvas.style.height='100%';
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const css=getComputedStyle(document.documentElement);
+ const text=css.getPropertyValue('--muted').trim()||'#999';
+ const line=css.getPropertyValue('--line').trim()||'#444';
+ const green='#20ad83',red='#e16a79';
+ const max=Math.max(1,...months.flatMap(m=>[m.income,m.expense]));
+ const left=8,right=8,top=12,bottom=30,plotH=h-top-bottom,plotW=w-left-right;
+ ctx.font='11px -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif';
+ ctx.textBaseline='middle';
+ for(let i=0;i<=3;i++){
+  const y=top+plotH*i/3;
+  ctx.strokeStyle=line;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();
+ }
+ const groupW=plotW/months.length,barW=Math.min(19,Math.max(8,groupW*.23)),hit=[];
+ months.forEach((m,i)=>{
+  const cx=left+groupW*(i+.5),hi=m.income/max*plotH,he=m.expense/max*plotH;
+  ctx.fillStyle=green;ctx.beginPath();ctx.roundRect(cx-barW-2,top+plotH-hi,barW,hi,4);ctx.fill();
+  ctx.fillStyle=red;ctx.beginPath();ctx.roundRect(cx+2,top+plotH-he,barW,he,4);ctx.fill();
+  ctx.fillStyle=text;ctx.textAlign='center';ctx.fillText(m.label,cx,h-12);
+  hit.push({left:cx-groupW/2,right:cx+groupW/2,month:m});
+ });
+ const show=(x,y)=>{
+  const item=hit.find(a=>x>=a.left&&x<=a.right);if(!item){tooltip.classList.remove('show');return;}
+  const m=item.month;
+  tooltip.innerHTML=`<b>${m.label.toUpperCase()} ${m.key.slice(0,4)}</b><span><i class="flow-dot income-dot"></i>Ingresos: <strong>${money(m.income)}</strong></span><span><i class="flow-dot expense-dot"></i>Egresos: <strong>${money(m.expense)}</strong></span>`;
+  tooltip.classList.add('show');
+  const tw=tooltip.offsetWidth||180,th=tooltip.offsetHeight||65;
+  tooltip.style.left=`${Math.max(4,Math.min(w-tw-4,x-tw/2))}px`;
+  tooltip.style.top=`${Math.max(4,Math.min(h-th-4,y-th-12))}px`;
+ };
+ const point=e=>{const r=canvas.getBoundingClientRect();show(e.clientX-r.left,e.clientY-r.top)};
+ canvas.onpointermove=point;
+ canvas.onpointerleave=()=>tooltip.classList.remove('show');
+ canvas.onclick=point;
+}
+
 function renderHome(){let t=totals();$('#totalBalance').textContent=money(accountTotal());$('#monthIncome').textContent=money(t.income);$('#monthExpense').textContent=money(t.expense);$('#incomeStat').textContent=money(t.income);$('#expenseStat').textContent=money(t.expense);
 let recent=data.transactions.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);$('#recentList').innerHTML=recent.length?recent.map(txHTML).join(''):'<div class="empty">Tus movimientos aparecerán aquí.</div>';bindTxActions($('#recentList'));
 let spent={};cashExpenseRows(monthTx()).forEach(x=>{let category=isCreditCardPayment(x)?'Abono a tarjeta':(x.category||'Otros');spent[category]=(spent[category]||0)+x.amount});let entries=Object.entries(spent).sort((a,b)=>b[1]-a[1]).slice(0,5),totalSpent=entries.reduce((sum,x)=>sum+x[1],0),palette=['#ef536b','#f29a55','#f2c45b','#8c83d9','#54b7a2'];let cursor=0,stops=entries.map((entry,i)=>{let start=cursor;cursor+=totalSpent?entry[1]/totalSpent*100:0;return `${palette[i%palette.length]} ${start}% ${cursor}%`}).join(',');$('#categoryChart').innerHTML=entries.length?`<div class="category-overview"><div class="category-donut" style="--donut-stops:${stops}"><div class="donut-center"><strong>${money(totalSpent)}</strong><span>Este mes</span></div></div><div class="category-legend">${entries.map(([k,v],i)=>`<div class="category-legend-row"><i class="category-dot" style="background:${palette[i%palette.length]}"></i><span>${categoryIcon(k)} ${esc(k)}</span><b>${Math.round(v/totalSpent*100)}%</b></div>`).join('')}</div></div>`:'<div class="empty">Aún no hay gastos este mes.</div>';
@@ -344,7 +405,7 @@ window.addEventListener('resize',()=>{if($('#page-home').classList.contains('act
 window.addEventListener('online',()=>setSyncIndicator(currentUser?'Cuenta conectada':'Solo en este dispositivo'));
 window.addEventListener('offline',()=>setSyncIndicator('Sin conexión'));
 setSyncIndicator();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-render();
-// Inicializar Auth: en la versión anterior la función estaba definida, pero nunca se ejecutaba.
+// Inicializar Auth antes del primer render para que un fallo visual no inutilice el acceso.
 initializeAuth().catch(error=>{console.error('Error inicializando Supabase Auth:',error);const status=$('#authStatus');if(status)status.textContent='No se pudo iniciar la conexión con Supabase. Revisa la URL, la clave pública y la conexión a internet.';});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+try{render()}catch(error){console.error('Error renderizando Finanzas:',error);const status=$('#authStatus');if(status)status.textContent='La interfaz tuvo un error al cargar. El acceso a tu cuenta sigue disponible; recarga la página.';}
