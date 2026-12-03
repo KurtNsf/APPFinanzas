@@ -1,7 +1,8 @@
-FINANZAS 2.4.2 — FORMATO AUTOMÁTICO DE MILES
+FINANZAS 2.4.3 — AJUSTE VISUAL
 
 Cambio incluido:
-- En el formulario de registrar/editar movimiento, el valor se muestra con puntos de miles mientras escribes.
+- Se conserva el formato automático de miles en el valor del movimiento.
+- Se elimina el texto auxiliar debajo del campo de valor.
 - Ejemplo: 150000 -> 150.000; 1050000 -> 1.050.000.
 - El valor se convierte nuevamente a número entero antes de guardarse; no se guardan puntos en Supabase.
 - No requiere SQL ni cambios en la base de datos.

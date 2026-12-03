@@ -163,7 +163,7 @@ function txForm(t={}){
  let editing=!!t.id;
  openModal(editing?'Editar movimiento':'Registrar movimiento',`<div class="form-grid">
  ${selectField('Tipo de movimiento','type',[['expense','Egreso'],['income','Ingreso'],['transfer','Transferencia entre mis cuentas']])}
- <div class="field"><label for="txAmount">Valor (COP)</label><input id="txAmount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 150.000" value="${formatThousands(t.amount||'')}" required aria-describedby="txAmountHint"><small id="txAmountHint" class="muted">Se separan automáticamente los miles con puntos.</small></div>
+ <div class="field"><label for="txAmount">Valor (COP)</label><input id="txAmount" name="amount" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej. 150.000" value="${formatThousands(t.amount||'')}" required aria-describedby="txAmountHint"></div>
  ${field('Motivo / descripción','description','text',t.description||'','placeholder="Ej. Mercado, salario, traslado…"')}
  <div id="categoryField">${categorySelect('Categoría','category')}</div>
  <div id="sourceField">${selectField('Cuenta de origen','account',data.accounts.map(a=>[a.id,a.name+' · '+a.type]))}</div>
